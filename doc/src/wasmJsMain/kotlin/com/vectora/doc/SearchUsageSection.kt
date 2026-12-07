@@ -72,7 +72,7 @@ fun SearchUsageSection() {
         Spacer(modifier = Modifier.height(8.dp))
         CodeBlock(
             """
-            // Create an instance with the SKaiNET engine (recommended):
+            // Create an instance with the SKaiNET engine:
             // pure-Kotlin BERT runtime, full vocab, L2-normalized vectors.
             // Model weights: all-MiniLM-L6-v2 safetensors + config.json + vocab.txt
 
@@ -82,8 +82,8 @@ fun SearchUsageSection() {
             )
             val vectora = VectoraSearch.create<Product>(engine = engine)
 
-            // (Legacy) zero-arg create() still works but is deprecated —
-            // it uses the KFlite/TFLite backend.
+            // Alternatively, zero-arg create() uses the KFlite/TFLite backend:
+            // val vectora = VectoraSearch.create<Product>()
 
             // Index your list of products
             // The lambda defines which fields are used for semantic search

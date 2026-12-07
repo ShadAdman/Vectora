@@ -13,7 +13,16 @@ import org.shad.adman.vectora.engine.preprocessor.Preprocessor
 import org.shad.adman.vectora.engine.preprocessor.TextCleaningPreprocessor
 
 /**
- * Implementation of EmbeddingEngine using KFlite.
+ * Implementation of EmbeddingEngine using KFlite (TFLite models).
+ *
+ * Works alongside SkaiNetEmbeddingEngine (vectora-engine-skainet, GGUF and safetensors models);
+ * pick the engine that matches your model format.
+ *
+ * Known limitations of this backend:
+ * - The KFlite runtime is a process-global singleton: one model per process, and close()
+ *   affects every user of it.
+ * - The bundled vocab is truncated to 4,338 entries.
+ * - Non-ASCII text is stripped before tokenization.
  */
 class KFliteEmbeddingEngine(
     private val preprocessor: Preprocessor<String, ModelInput>,
@@ -22,25 +31,17 @@ class KFliteEmbeddingEngine(
 ) : EmbeddingEngine, AutoCloseable {
 
     companion object {
-        private const val DEPRECATION =
-            "Superseded by SkaiNetEmbeddingEngine (vectora-engine-skainet): the KFlite backend " +
-                "wraps a process-global singleton (one model per process, close() affects all users), " +
-                "ships a truncated 4,338-entry vocab, and strips non-ASCII text before tokenization."
-
-        @Deprecated(DEPRECATION)
         fun createMiniLM(): KFliteEmbeddingEngine {
             val modelBytes = ModelLoader.loadModel()
             val vocab = ModelLoader.loadVocab()
             return createMiniLM(modelBytes, vocab)
         }
 
-        @Deprecated(DEPRECATION)
         fun createMiniLM(modelBytes: ByteArray): KFliteEmbeddingEngine {
             val vocab = ModelLoader.loadVocab()
             return createMiniLM(modelBytes, vocab)
         }
 
-        @Deprecated(DEPRECATION)
         fun createMiniLM(modelBytes: ByteArray, vocab: List<String>): KFliteEmbeddingEngine {
             val basePreprocessor = MiniLMPreprocessor(vocab)
             val preprocessor = TextCleaningPreprocessor(basePreprocessor)
