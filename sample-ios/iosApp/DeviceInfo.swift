@@ -10,6 +10,12 @@ enum DeviceInfo {
         return String(cString: machine)
     }
 
+    /// Which model to load: "fp32" (default), "q8_0-packed" or "q8_0-expanded".
+    /// Set with the launch argument `-vectoraModel <name>`.
+    static var modelChoice: String {
+        UserDefaults.standard.string(forKey: "vectoraModel") ?? "fp32"
+    }
+
     static var buildConfiguration: String {
         #if DEBUG
         return "Debug"

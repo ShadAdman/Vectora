@@ -108,9 +108,17 @@ struct ContentView: View {
     private func start() async {
         guard session == nil else { return }
         do {
-            report("device \(DeviceInfo.model), iOS \(UIDevice.current.systemVersion), build \(DeviceInfo.buildConfiguration)")
+            report("device \(DeviceInfo.model), iOS \(UIDevice.current.systemVersion), build \(DeviceInfo.buildConfiguration), model \(DeviceInfo.modelChoice)")
             let before = DeviceInfo.memoryFootprintMB()
-            let opened = try await EmbeddingSession.companion.open()
+            let opened: EmbeddingSession
+            switch DeviceInfo.modelChoice {
+            case "q8_0-packed":
+                opened = try await EmbeddingSession.companion.openQ8Gguf(keepPacked: true)
+            case "q8_0-expanded":
+                opened = try await EmbeddingSession.companion.openQ8Gguf(keepPacked: false)
+            default:
+                opened = try await EmbeddingSession.companion.open()
+            }
             let afterLoad = DeviceInfo.memoryFootprintMB()
             report(String(format: "load %.0f ms, %d dimensions", opened.loadMillis, opened.dimensions))
             report(String(format: "memory before load %.0f MB, after load %.0f MB", before, afterLoad))

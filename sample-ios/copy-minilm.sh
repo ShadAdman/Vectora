@@ -19,5 +19,10 @@ mkdir -p "$DEST"
 for f in model.safetensors config.json pooling_config.json; do
   cp -f "$MODEL_DIR/$f" "$DEST/$f"
 done
+# Optional Q8_0 GGUF of the same model, for the `-vectoraModel q8_0-packed|q8_0-expanded` launch argument.
+rm -f "$DEST/model.q8_0.gguf"
+if [ -f "$MODEL_DIR/model.q8_0.gguf" ]; then
+  cp -f "$MODEL_DIR/model.q8_0.gguf" "$DEST/"
+fi
 # The vocabulary and the Python reference vectors used by the on-device check.
 cp -f "$RESOURCES/vocab.txt" "$RESOURCES/embedding_reference.json" "$DEST/"

@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.shad.adman.vectora.engine.skainet.IosBundle
 import org.shad.adman.vectora.engine.skainet.SkaiNetEmbeddingEngine
+import org.shad.adman.vectora.engine.skainet.SkaiNetEngineConfig
 import kotlin.math.sqrt
 import kotlin.time.TimeSource
 
@@ -82,9 +83,29 @@ class EmbeddingSession private constructor(
     fun close() = engine.close()
 
     companion object {
+        /** FP32 safetensors, `minilm/model.safetensors`. */
         suspend fun open(): EmbeddingSession {
             val (engine, millis) = timed {
                 SkaiNetEmbeddingEngine.create(IosBundle.loadSafeTensors(), IosBundle.loadVocab())
+            }
+            return EmbeddingSession(engine, millis)
+        }
+
+        /**
+         * Q8_0 GGUF, `minilm/model.q8_0.gguf`. With [keepPacked] the encoder weights stay in
+         * 8-bit blocks; without it they are expanded to FP32 at load time.
+         */
+        suspend fun openQ8Gguf(keepPacked: Boolean): EmbeddingSession {
+            val (engine, millis) = timed {
+                SkaiNetEmbeddingEngine.create(
+                    IosBundle.loadGguf(
+                        modelPath = "minilm/model.q8_0.gguf",
+                        configPath = "minilm/config.json",
+                        poolingConfigPath = "minilm/pooling_config.json",
+                    ),
+                    IosBundle.loadVocab(),
+                    SkaiNetEngineConfig(keepQuantizedWeightsPacked = keepPacked),
+                )
             }
             return EmbeddingSession(engine, millis)
         }
