@@ -34,3 +34,71 @@ jobs:
         with:
           name: test-reports
           path: '**/build/reports/tests/'
+
+  # The SKaiNET engine on an iOS simulator, against the same sentence-transformers reference
+  # vectors as the JVM parity test. Unlike the JVM job this one downloads the model, so the
+  # embedding really runs.
+  ios-simulator-tests:
+    runs-on: macos-latest
+    env:
+      MODEL_REPO: sentence-transformers/all-MiniLM-L6-v2
+      MODEL_REVISION: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+      MODEL_SHA256: 53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Cache the model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/vectora-tests/all-MiniLM-L6-v2
+          key: all-MiniLM-L6-v2-${{ env.MODEL_REVISION }}
+
+      - name: Download the pinned model
+        run: |
+          dir="$HOME/.cache/vectora-tests/all-MiniLM-L6-v2"
+          base="https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION"
+          mkdir -p "$dir"
+          [ -f "$dir/model.safetensors" ] || curl -fsSL -o "$dir/model.safetensors" "$base/model.safetensors"
+          [ -f "$dir/config.json" ] || curl -fsSL -o "$dir/config.json" "$base/config.json"
+          [ -f "$dir/pooling_config.json" ] || curl -fsSL -o "$dir/pooling_config.json" "$base/1_Pooling/config.json"
+          echo "$MODEL_SHA256  $dir/model.safetensors" | shasum -a 256 -c -
+          echo "VECTORA_MODEL_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Pick an installed iPhone simulator
+        run: |
+          device=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | sed -E 's/^ +//; s/ \([0-9A-F-]{36}\).*$//')
+          test -n "$device"
+          echo "Using simulator: $device"
+          echo "IOS_SIMULATOR_DEVICE=$device" >> "$GITHUB_ENV"
+
+      - name: Run iOS simulator tests
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :vectora-engine-skainet:iosSimulatorArm64Test "-PiosSimulatorDevice=$IOS_SIMULATOR_DEVICE" --info | tee ios-test.log
+
+      # A test that finds no model returns early and would still be green.
+      - name: Check that the embedding tests really ran
+        run: |
+          grep -h "VECTORA_IOS_TEST_" ios-test.log vectora-engine-skainet/build/test-results/iosSimulatorArm64Test/*.xml | sort -u
+          if grep -q "VECTORA_IOS_TEST_SKIPPED" ios-test.log vectora-engine-skainet/build/test-results/iosSimulatorArm64Test/*.xml; then
+            echo "A model-dependent iOS test skipped itself." >&2; exit 1
+          fi
+          grep -q "VECTORA_IOS_TEST_RAN matchesPythonSentenceTransformers" ios-test.log vectora-engine-skainet/build/test-results/iosSimulatorArm64Test/*.xml
+          grep -q "VECTORA_IOS_TEST_RAN twoEnginesCoexistAndCloseIndependently" ios-test.log vectora-engine-skainet/build/test-results/iosSimulatorArm64Test/*.xml
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-reports
+          path: |
+            ios-test.log
+            vectora-engine-skainet/build/test-results/
+            vectora-engine-skainet/build/reports/tests/

@@ -55,6 +55,9 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.kotlinx.serialization.json)
         }
+        iosTest.dependencies {
+            implementation(libs.kotlinx.serialization.json)
+        }
     }
 }
 
@@ -67,4 +70,22 @@ mavenPublishing {
 // incubator module must be enabled at JVM start or it falls back to scalar code.
 tasks.withType<Test>().configureEach {
     jvmArgs("--add-modules", "jdk.incubator.vector")
+}
+
+// iOS simulator tests read the model and the JVM test resources from the host file system.
+// A simulator process only sees variables that reach `simctl` with the SIMCTL_CHILD_ prefix, so
+// both spellings are set: one of them arrives, whichever way the Kotlin plugin forwards them.
+// -PiosSimulatorDevice=<name> picks the simulator when the plugin's default device is not installed.
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    val forwarded = mapOf(
+        "VECTORA_MODEL_DIR" to providers.environmentVariable("VECTORA_MODEL_DIR").orNull,
+        "VECTORA_TEST_RESOURCES" to layout.projectDirectory.dir("src/jvmTest/resources").asFile.absolutePath,
+    )
+    forwarded.forEach { (name, value) ->
+        if (!value.isNullOrBlank()) {
+            environment(name, value)
+            environment("SIMCTL_CHILD_$name", value)
+        }
+    }
+    providers.gradleProperty("iosSimulatorDevice").orNull?.let { device.set(it) }
 }
