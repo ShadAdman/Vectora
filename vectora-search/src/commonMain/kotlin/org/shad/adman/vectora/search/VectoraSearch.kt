@@ -51,17 +51,14 @@ class VectoraSearch<T> @PublishedApi internal constructor(
         }
 
         /**
-         * Creates a [VectoraSearch] instance using the all-MiniLM-L6-v2 model.
+         * Creates a [VectoraSearch] instance using the all-MiniLM-L6-v2 model on the KFlite
+         * (TFLite) backend. To use another engine, e.g. SkaiNetEmbeddingEngine from
+         * vectora-engine-skainet, pass it via create(engine = ...).
          * Automatically captures the serializer for [T].
          *
          * Persistence is opt-in: pass a [VectoraCache] implementation (e.g.
          * RealmVectoraCache from vectora-caching) to enable it.
          */
-        @Deprecated(
-            "Defaults to the deprecated KFlite backend (global-singleton runtime, truncated vocab). " +
-                "Pass a SkaiNetEmbeddingEngine from vectora-engine-skainet via create(engine = ...) instead."
-        )
-        @Suppress("DEPRECATION")
         inline fun <reified T> create(cache: VectoraCache? = null): VectoraSearch<T> {
             val engine = KFliteEmbeddingEngine.createMiniLM()
             val itemSerializer = if (cache != null) serializer<T>() else null
@@ -69,14 +66,10 @@ class VectoraSearch<T> @PublishedApi internal constructor(
         }
 
         /**
-         * Creates a [VectoraSearch] instance using the all-MiniLM-L6-v2 model with provided bytes.
+         * Creates a [VectoraSearch] instance using the all-MiniLM-L6-v2 model with provided bytes,
+         * on the KFlite (TFLite) backend.
          * Automatically captures the serializer for [T].
          */
-        @Deprecated(
-            "Defaults to the deprecated KFlite backend (global-singleton runtime, truncated vocab). " +
-                "Pass a SkaiNetEmbeddingEngine from vectora-engine-skainet via create(engine = ...) instead."
-        )
-        @Suppress("DEPRECATION")
         inline fun <reified T> create(modelBytes: ByteArray, cache: VectoraCache? = null): VectoraSearch<T> {
             val engine = KFliteEmbeddingEngine.createMiniLM(modelBytes)
             val itemSerializer = if (cache != null) serializer<T>() else null
