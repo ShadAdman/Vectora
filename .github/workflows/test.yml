@@ -81,6 +81,7 @@ jobs:
       - name: Run iOS simulator tests
         run: |
           chmod +x ./gradlew
+          set -o pipefail
           ./gradlew :vectora-engine-skainet:iosSimulatorArm64Test "-PiosSimulatorDevice=$IOS_SIMULATOR_DEVICE" --info | tee ios-test.log
 
       # A test that finds no model returns early and would still be green.

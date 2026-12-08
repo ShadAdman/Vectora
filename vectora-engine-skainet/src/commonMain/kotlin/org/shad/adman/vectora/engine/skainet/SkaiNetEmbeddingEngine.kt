@@ -76,13 +76,13 @@ public class SkaiNetEmbeddingEngine private constructor(
 
     private suspend fun embedLocked(text: String): Vector = inferenceLock.withLock {
         check(!closed) { "SkaiNetEmbeddingEngine is closed" }
-        val encoded = tokenizer.encodeForBert(text, config.maxSeqLen)
+        val encoded = tokenizer.encodeForBert(canonicalDecomposition(text), config.maxSeqLen)
         Vector(runtime.encode(encoded.ids, encoded.attentionMask))
     }
 
     private suspend fun embedBatchLocked(texts: List<String>): List<Vector> = inferenceLock.withLock {
         check(!closed) { "SkaiNetEmbeddingEngine is closed" }
-        val batch = tokenizer.encodeBatch(texts, Padding.Longest, Truncation.Longest(config.maxSeqLen))
+        val batch = tokenizer.encodeBatch(texts.map(::canonicalDecomposition), Padding.Longest, Truncation.Longest(config.maxSeqLen))
         runtime.encodeBatch(batch.ids, batch.seqLen, batch.attentionMask).map(::Vector)
     }
 
