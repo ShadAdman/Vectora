@@ -116,6 +116,8 @@ struct ContentView: View {
                 opened = try await EmbeddingSession.companion.openQ8Gguf(keepPacked: true)
             case "q8_0-expanded":
                 opened = try await EmbeddingSession.companion.openQ8Gguf(keepPacked: false)
+            case "f16":
+                opened = try await EmbeddingSession.companion.openF16Gguf()
             default:
                 opened = try await EmbeddingSession.companion.open()
             }

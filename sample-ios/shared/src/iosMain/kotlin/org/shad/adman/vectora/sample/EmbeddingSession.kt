@@ -95,16 +95,23 @@ class EmbeddingSession private constructor(
          * Q8_0 GGUF, `minilm/model.q8_0.gguf`. With [keepPacked] the encoder weights stay in
          * 8-bit blocks; without it they are expanded to FP32 at load time.
          */
-        suspend fun openQ8Gguf(keepPacked: Boolean): EmbeddingSession {
+        suspend fun openQ8Gguf(keepPacked: Boolean): EmbeddingSession =
+            openGguf("minilm/model.q8_0.gguf", SkaiNetEngineConfig(keepQuantizedWeightsPacked = keepPacked))
+
+        /** FP16 GGUF, `minilm/model.f16.gguf`. */
+        suspend fun openF16Gguf(): EmbeddingSession =
+            openGguf("minilm/model.f16.gguf", SkaiNetEngineConfig())
+
+        private suspend fun openGguf(modelPath: String, config: SkaiNetEngineConfig): EmbeddingSession {
             val (engine, millis) = timed {
                 SkaiNetEmbeddingEngine.create(
                     IosBundle.loadGguf(
-                        modelPath = "minilm/model.q8_0.gguf",
+                        modelPath = modelPath,
                         configPath = "minilm/config.json",
                         poolingConfigPath = "minilm/pooling_config.json",
                     ),
                     IosBundle.loadVocab(),
-                    SkaiNetEngineConfig(keepQuantizedWeightsPacked = keepPacked),
+                    config,
                 )
             }
             return EmbeddingSession(engine, millis)
